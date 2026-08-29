@@ -1,0 +1,107 @@
+[
+  {
+    "id": 1,
+    "topic": "Faculty Onboarding",
+    "question": "What is the timeline and requirement for new faculty onboarding?",
+    "answer": "New faculty members must complete the 4-module digital orientation within 14 days of joining. Modules cover LMS setup, grading portal access, student advising guidelines, and campus safety protocols.",
+    "keywords": ["onboarding", "orientation", "timeline", "new faculty", "training", "modules"]
+  },
+  {
+    "id": 2,
+    "topic": "Workload Reduction",
+    "question": "How do I request a workload or caseload reduction?",
+    "answer": "Standard advisor caseload is 25-30 students. If an advisor's caseload exceeds 85% capacity (over 26 students), they may submit a formal Workload Rebalancing request via the Admin Portal or Copilot to transfer up to 10 students to co-advisors with available capacity.",
+    "keywords": ["workload", "caseload", "reduction", "rebalance", "overload", "capacity", "transfer"]
+  },
+  {
+    "id": 3,
+    "topic": "Student Escalation",
+    "question": "What is the procedure for escalating a high-risk student?",
+    "answer": "For students categorized as High or Critical risk, advisors must initiate contact within 24 hours. If student engagement score drops below 50, escalate to the Department Chair and Campus Counseling Cell via the Student Intervention Module.",
+    "keywords": ["escalation", "high risk", "critical risk", "procedure", "intervention", "counseling"]
+  },
+  {
+    "id": 4,
+    "topic": "Grading",
+    "question": "What are the guidelines for submitting midterm and final grades?",
+    "answer": "Grades must be submitted via the Academic Portal within 72 hours of exam completion. Late grade submissions negatively impact faculty performance indicators and trigger automated administrative reminders.",
+    "keywords": ["grading", "grades", "midterm", "final", "deadline", "submission", "portal"]
+  },
+  {
+    "id": 5,
+    "topic": "Advisor Responsibilities",
+    "question": "What are the core responsibilities of a student advisor?",
+    "answer": "Advisors are required to hold at least two 1-on-1 sessions per semester for each assigned student, maintain an average response time of under 12 hours for student inquiries, and document counseling notes in the EduSync log.",
+    "keywords": ["advisor", "responsibilities", "duties", "response time", "1-on-1", "counseling"]
+  },
+  {
+    "id": 6,
+    "topic": "Leave Requests",
+    "question": "How do faculty request academic or personal leave?",
+    "answer": "Academic leave requests exceeding 3 consecutive business days require approval from the Department Chair at least 14 days in advance. Active student caseloads must be temporarily reassigned to a designated co-faculty member before leave approval.",
+    "keywords": ["leave", "academic leave", "absence", "reassign", "department chair", "approval"]
+  },
+  {
+    "id": 7,
+    "topic": "Student Communication",
+    "question": "What language policies apply to student communication?",
+    "answer": "To support students from Tier 2/3 cities, faculty are encouraged to utilize localized language preferences (e.g., Hindi, Telugu, Tamil, Marathi) during informal advising sessions while maintaining official course documentation in English.",
+    "keywords": ["communication", "language", "multilingual", "Hindi", "Telugu", "Tamil", "Marathi", "Tier 2/3"]
+  },
+  {
+    "id": 8,
+    "topic": "Academic Integrity",
+    "question": "How should cases of academic misconduct or plagiarism be reported?",
+    "answer": "Instances of plagiarism, unauthorized AI usage on proctored assessments, or exam misconduct must be reported to the Academic Disciplinary Board within 48 hours accompanied by raw submission logs and turn-it-in similarity reports.",
+    "keywords": ["integrity", "misconduct", "plagiarism", "cheating", "disciplinary board", "report"]
+  },
+  {
+    "id": 9,
+    "topic": "Advisor Responsibilities",
+    "question": "What are the requirements for faculty office hours?",
+    "answer": "All full-time faculty members must post and maintain a minimum of 4 weekly office hours for student drop-ins, with at least 2 hours offered in virtual video format for remote/hybrid learners.",
+    "keywords": ["office hours", "availability", "drop-ins", "virtual hours", "schedule"]
+  },
+  {
+    "id": 10,
+    "topic": "Student Escalation",
+    "question": "How does the early warning system identify at-risk students?",
+    "answer": "Students flagged with 2+ failed continuous assessments or low attendance (<60%) are auto-classified as At-Risk. The assigned advisor receives an automated Priority Action recommendation to schedule a remedial 1-on-1 session.",
+    "keywords": ["early warning", "at-risk", "attendance", "failed assessment", "remedial"]
+  },
+  {
+    "id": 11,
+    "topic": "Performance Review",
+    "question": "How are faculty performance evaluations conducted?",
+    "answer": "Faculty performance is evaluated continuously based on student rating score (target >4.2/5.0), query response latency (<12 hrs target), student retention rate, and onboarding completion compliance.",
+    "keywords": ["performance", "review", "evaluation", "rating", "latency", "retention"]
+  },
+  {
+    "id": 12,
+    "topic": "Mentor Responsibilities",
+    "question": "What is the peer faculty mentorship program?",
+    "answer": "Senior faculty members with performance ratings above 4.7 are paired with newly onboarded junior faculty for the first semester to provide pedagogical guidance and advising best practices.",
+    "keywords": ["mentor", "mentorship", "peer faculty", "junior faculty", "senior faculty", "guidance"]
+  },
+  {
+    "id": 13,
+    "topic": "Grading",
+    "question": "What is the grade dispute and re-evaluation policy?",
+    "answer": "Students may file a grade re-evaluation request within 7 days of grade publication. The advisor/instructor must review the submission and provide written feedback within 5 business days.",
+    "keywords": ["dispute", "re-evaluation", "re-grading", "grade appeal", "written feedback"]
+  },
+  {
+    "id": 14,
+    "topic": "Student Communication",
+    "question": "How are special learning accommodations provided to students?",
+    "answer": "Students requesting special learning accommodations or extended assessment time must submit medical/disability certificates to the Student Welfare Office. Approved accommodations are automatically reflected on the student's EduSync profile.",
+    "keywords": ["accommodations", "accessibility", "special needs", "welfare", "disability"]
+  },
+  {
+    "id": 15,
+    "topic": "Workload Reduction",
+    "question": "Is extra compensation or credit provided for high student caseloads?",
+    "answer": "Faculty accepting extra student caseloads above 30 students or taking on additional departmental committee roles receive workload credit points eligible for annual research grant prioritization.",
+    "keywords": ["compensation", "credit", "extra caseload", "overtime", "research grant"]
+  }
+]

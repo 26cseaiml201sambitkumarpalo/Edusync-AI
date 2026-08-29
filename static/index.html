@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSync AI — Enterprise University Operations</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- React 18 & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for in-browser JSX parsing -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Recharts -->
+    <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+    <script src="https://unpkg.com/recharts@2.12.0/umd/Recharts.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#152033',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+        }
+        .enterprise-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .enterprise-card {
+            background: rgba(21, 32, 51, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .highlight-glow {
+            box-shadow: 0 0 25px -5px rgba(59, 130, 246, 0.3);
+        }
+        .success-glow {
+            box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.3);
+        }
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } = Recharts;
+
+        const API_BASE = "";
+
+        async function fetchAPI(endpoint, method = "GET", body = null) {
+            const options = {
+                method,
+                headers: { "Content-Type": "application/json" },
+            };
+            if (body) options.body = JSON.stringify(body);
+            const res = await fetch(`${API_BASE}${endpoint}`, options);
+            if (!res.ok) throw new Error(`API Error: ${res.statusText}`);
+            return await res.json();
+        }
+
+        // --- BADGES & COMPONENTS ---
+        function RiskBadge({ level }) {
+            const styles = {
+                Low: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
+                Medium: "bg-blue-500/10 text-blue-400 border-blue-500/30",
+                High: "bg-amber-500/10 text-amber-400 border-amber-500/30",
+                Critical: "bg-rose-500/10 text-rose-400 border-rose-500/30 animate-pulse-subtle font-bold"
+            };
+            return (
+                <span className={`px-2.5 py-0.5 text-xs rounded-full border font-medium ${styles[level] || styles.Low}`}>
+                    {level} Risk
+                </span>
+            );
+        }
+
+        function StatCard({ title, value, icon, isAlert, subtitle }) {
+            return (
+                <div className={`enterprise-panel p-5 rounded-2xl border transition-all ${
+                    isAlert ? "border-rose-500/40 bg-rose-950/10" : "border-slate-800"
+                }`}>
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{title}</span>
+                        <span className="text-xl">{icon}</span>
+                    </div>
+                    <div className="mt-3 flex items-baseline justify-between">
+                        <span className={`text-3xl font-extrabold ${isAlert ? "text-rose-400" : "text-white"}`}>
+                            {value}
+                        </span>
+                        {subtitle && <span className="text-xs text-slate-500">{subtitle}</span>}
+                    </div>
+                </div>
+            );
+        }
+
+        // --- APP CONTAINER ---
+        function App() {
+            const [activeTab, setActiveTab] = useState("dashboard");
+            const [stats, setStats] = useState(null);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                loadStats();
+            }, []);
+
+            async function loadStats() {
+                try {
+                    const data = await fetchAPI("/api/dashboard/stats");
+                    setStats(data);
+                } catch (e) {
+                    console.error("Error loading stats:", e);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            return (
+                <div className="flex flex-col min-h-screen">
+                    {/* HEADER */}
+                    <header className="sticky top-0 z-50 enterprise-panel border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-blue-600/20">
+                                E
+                            </div>
+                            <div>
+                                <h1 className="text-lg font-bold text-white flex items-center gap-2">
+                                    EduSync AI
+                                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-semibold">
+                                        University Operations Platform
+                                    </span>
+                                </h1>
+                                <p className="text-xs text-slate-400">Faculty Lifecycle & Student Support Optimization</p>
+                            </div>
+                        </div>
+
+                        {/* NAVIGATION TABS */}
+                        <nav className="flex items-center gap-1 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+                            {[
+                                { id: "dashboard", label: "Dashboard", icon: "📊" },
+                                { id: "matching", label: "Faculty Matcher", icon: "🎯" },
+                                { id: "rebalance", label: "Workload Intelligence", icon: "⚖️" },
+                                { id: "performance", label: "Performance Intelligence", icon: "⚡" },
+                                { id: "copilot", label: "AI Copilot", icon: "🤖" },
+                            ].map(tab => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center gap-2 ${
+                                        activeTab === tab.id
+                                            ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
+                                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                                    }`}
+                                >
+                                    <span>{tab.icon}</span>
+                                    <span>{tab.label}</span>
+                                </button>
+                            ))}
+                        </nav>
+
+                        {/* SYSTEM METRIC STATUS */}
+                        <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            Deterministic Engine Active
+                        </div>
+                    </header>
+
+                    {/* MAIN CONTENT */}
+                    <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+                        {activeTab === "dashboard" && <DashboardPage stats={stats} loading={loading} setActiveTab={setActiveTab} />}
+                        {activeTab === "matching" && <MatchingPage />}
+                        {activeTab === "rebalance" && <RebalancePage onRebalanceSuccess={loadStats} />}
+                        {activeTab === "performance" && <PerformancePage />}
+                        {activeTab === "copilot" && <CopilotPage />}
+                    </main>
+
+                    <footer className="border-t border-slate-800/60 py-4 text-center text-xs text-slate-500">
+                        EduSync AI • University Operations Platform • Deterministic Optimization Engine
+                    </footer>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 1. DASHBOARD PAGE
+        // ==========================================
+        function DashboardPage({ stats, loading, setActiveTab }) {
+            const [facultyList, setFacultyList] = useState([]);
+
+            useEffect(() => {
+                fetchAPI("/api/faculty").then(setFacultyList).catch(console.error);
+            }, []);
+
+            if (loading || !stats) {
+                return <div className="p-12 text-center text-slate-400 font-medium">Loading Operations Command Center...</div>;
+            }
+
+            const chartData = facultyList.map(f => ({
+                name: f.name.replace("Dr. ", "").replace("Prof. ", ""),
+                caseload: f.current_caseload,
+                capacity: f.max_caseload,
+                ratio: f.capacity_ratio
+            }));
+
+            return (
+                <div className="space-y-6">
+                    {/* TOP KPI STATS */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <StatCard title="Total Students" value={stats.total_students} icon="🎓" subtitle="Tier 2/3 Cohorts" />
+                        <StatCard title="Total Faculty" value={stats.total_faculty} icon="👩‍🏫" subtitle="Active Faculty" />
+                        <StatCard title="Overloaded Advisors" value={stats.overloaded_advisors} icon="⚠️" isAlert={stats.overloaded_advisors > 0} subtitle=">85% Capacity" />
+                        <StatCard title="Onboarding Rate" value={`${stats.onboarding_completion_pct}%`} icon="✅" subtitle="Orientation Completed" />
+                        <StatCard title="At-Risk Students" value={stats.at_risk_students} icon="🚨" isAlert={stats.at_risk_students > 0} subtitle="High/Critical Risk" />
+                    </div>
+
+                    {/* PROMINENT AI PRIORITY CARD */}
+                    <div className="enterprise-panel p-6 rounded-2xl border-l-4 border-l-rose-500 relative overflow-hidden shadow-xl">
+                        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                            <div className="space-y-2 max-w-3xl">
+                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-400">
+                                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                                    AI Priority Operations Alert
+                                </div>
+                                <h2 className="text-xl font-bold text-white">
+                                    {stats.ai_priority.issue}
+                                </h2>
+                                <p className="text-xs text-slate-300">
+                                    <strong className="text-slate-200">Root Cause:</strong> {stats.ai_priority.root_cause}
+                                </p>
+                                <p className="text-xs text-slate-300">
+                                    <strong className="text-slate-200">Recommended Action:</strong> {stats.ai_priority.recommended_action}
+                                </p>
+                            </div>
+                            <button
+                                onClick={() => setActiveTab("rebalance")}
+                                className="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-600/30 transition-all flex items-center gap-2 shrink-0"
+                            >
+                                <span>⚖️ Execute Workload Intelligence</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* WORKLOAD DISTRIBUTION CHART */}
+                    <div className="enterprise-panel p-6 rounded-2xl space-y-4">
+                        <h3 className="text-sm font-bold text-white flex items-center justify-between">
+                            <span>Faculty Advisor Caseload Utilization vs Capacity</span>
+                            <span className="text-xs font-normal text-slate-400">Red: Overloaded (&gt;85%) • Green: Optimal • Blue: Underutilized</span>
+                        </h3>
+                        <div className="h-72 w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 40 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                                    <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" />
+                                    <YAxis stroke="#64748b" tick={{ fontSize: 11 }} />
+                                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', fontSize: '12px' }} />
+                                    <Bar dataKey="caseload" radius={[4, 4, 0, 0]}>
+                                        {chartData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.ratio > 85 ? '#ef4444' : entry.ratio < 65 ? '#3b82f6' : '#10b981'} />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 2. MATCHING PAGE (WITH DEMO MODE BUTTON)
+        // ==========================================
+        function MatchingPage() {
+            const [students, setStudents] = useState([]);
+            const [selectedStudentId, setSelectedStudentId] = useState("");
+            const [matchResult, setMatchResult] = useState(null);
+            const [loading, setLoading] = useState(false);
+
+            useEffect(() => {
+                loadStudents();
+            }, []);
+
+            async function loadStudents() {
+                try {
+                    const data = await fetchAPI("/api/students");
+                    setStudents(data);
+                    if (data.length > 0) {
+                        setSelectedStudentId(data[0].id);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            async function handleLoadDemoStudent() {
+                const demoStudent = students.find(s => s.id === 1) || students[0];
+                if (demoStudent) {
+                    setSelectedStudentId(demoStudent.id);
+                    runMatching(demoStudent.id);
+                }
+            }
+
+            async function runMatching(studentId) {
+                setLoading(true);
+                try {
+                    const data = await fetchAPI("/api/matching/recommend", "POST", { student_id: parseInt(studentId), top_k: 3 });
+                    setMatchResult(data);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            const currentStudent = students.find(s => s.id === parseInt(selectedStudentId));
+
+            return (
+                <div className="space-y-6">
+                    {/* HEADER & DEMO MODE BUTTON */}
+                    <div className="enterprise-panel p-6 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <h2 className="text-xl font-bold text-white">Student-Faculty Matching Engine</h2>
+                            <p className="text-xs text-slate-400">Deterministic scoring engine considering weak subjects, language compatibility, capacity & service quality.</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                            {/* PROMINENT DEMO STUDENT BUTTON */}
+                            <button
+                                onClick={handleLoadDemoStudent}
+                                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-xs shadow-lg shadow-amber-500/20 transition-all flex items-center gap-2 shrink-0"
+                            >
+                                <span>⚡ Load Demo Student (Rahul Verma)</span>
+                            </button>
+
+                            <select
+                                value={selectedStudentId}
+                                onChange={(e) => setSelectedStudentId(e.target.value)}
+                                className="bg-slate-900 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-blue-500 flex-1 md:w-64"
+                            >
+                                {students.map(s => (
+                                    <option key={s.id} value={s.id}>{s.name} ({s.major} - Risk: {s.risk_level})</option>
+                                ))}
+                            </select>
+
+                            <button
+                                onClick={() => runMatching(selectedStudentId)}
+                                disabled={loading}
+                                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition-all shrink-0"
+                            >
+                                {loading ? "Computing Match..." : "Find Best Advisor"}
+                            </button>
+                        </div>
+                    </div>
+
+                    {currentStudent && (
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {/* STUDENT PROFILE SUMMARY */}
+                            <div className="enterprise-panel p-6 rounded-2xl space-y-4">
+                                <h3 className="text-sm font-bold text-white border-b border-slate-800 pb-3 flex items-center justify-between">
+                                    <span>Selected Student Profile</span>
+                                    {currentStudent.id === 1 && (
+                                        <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
+                                            DEMO PROFILE
+                                        </span>
+                                    )}
+                                </h3>
+                                <div className="space-y-3.5 text-xs">
+                                    <div>
+                                        <div className="text-slate-400">Student Name</div>
+                                        <div className="font-bold text-white text-base">{currentStudent.name}</div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <div className="text-slate-400">Major & Year</div>
+                                            <div className="font-semibold text-slate-200">{currentStudent.major} (Yr {currentStudent.year})</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-slate-400">Academic Risk</div>
+                                            <RiskBadge level={currentStudent.risk_level} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <div className="text-slate-400">Preferred Language</div>
+                                            <div className="font-semibold text-blue-400">{currentStudent.preferred_language}</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-slate-400">Engagement Score</div>
+                                            <div className="font-semibold text-slate-200">{currentStudent.engagement_score}%</div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-slate-400 mb-1.5">Weak Subjects Needing Support</div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {currentStudent.weak_subjects.map((sub, i) => (
+                                                <span key={i} className="px-2.5 py-1 bg-rose-500/10 text-rose-300 border border-rose-500/20 rounded-md font-medium">
+                                                    {sub}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="pt-2 border-t border-slate-800/80">
+                                        <div className="text-slate-400">Current Advisor</div>
+                                        <div className="font-medium text-slate-300">{currentStudent.assigned_faculty_name}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* RECOMMENDATION RESULTS */}
+                            <div className="lg:col-span-2 space-y-4">
+                                <h3 className="text-sm font-bold text-white flex items-center justify-between">
+                                    <span>Top Recommended Faculty Advisors</span>
+                                    <span className="text-xs font-normal text-slate-400">Deterministic Match Score Breakdown</span>
+                                </h3>
+
+                                {loading ? (
+                                    <div className="enterprise-panel p-12 text-center text-slate-400 text-xs font-medium">Executing deterministic scoring algorithm across all faculty...</div>
+                                ) : matchResult ? (
+                                    <div className="space-y-4">
+                                        {matchResult.recommendations.map((fac, idx) => {
+                                            const isTop1 = idx === 0;
+                                            return (
+                                                <div
+                                                    key={fac.faculty_id}
+                                                    className={`enterprise-panel p-5 rounded-2xl transition-all relative ${
+                                                        isTop1 ? "border-2 border-blue-500 highlight-glow bg-blue-950/10" : "border-slate-800"
+                                                    }`}
+                                                >
+                                                    {isTop1 && (
+                                                        <div className="absolute -top-3 left-5 px-3 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-md">
+                                                            🏆 #1 Top Recommended Advisor Match
+                                                        </div>
+                                                    )}
+
+                                                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3 pt-1">
+                                                        <div>
+                                                            <div className="flex items-center gap-2">
+                                                                <h4 className="font-bold text-white text-base">{fac.faculty_name}</h4>
+                                                                <span className="text-xs text-slate-400">({fac.department})</span>
+                                                            </div>
+                                                            <div className="text-xs text-slate-400 mt-1 flex flex-wrap gap-3">
+                                                                <span>Languages: <strong className="text-slate-200">{fac.languages.join(", ")}</strong></span>
+                                                                <span>Caseload: <strong className="text-slate-200">{fac.current_caseload}/{fac.max_caseload}</strong></span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <div className="text-2xl font-black text-emerald-400">{fac.total_score}</div>
+                                                            <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Deterministic Match Score</div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* SCORE BREAKDOWN BARS */}
+                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-3">
+                                                        <ScoreBar label="Subject (40%)" score={fac.breakdown.subject_match_score} />
+                                                        <ScoreBar label="Language (20%)" score={fac.breakdown.language_match_score} />
+                                                        <ScoreBar label="Capacity (20%)" score={fac.breakdown.capacity_score} />
+                                                        <ScoreBar label="Quality (20%)" score={fac.breakdown.risk_alignment_score} />
+                                                    </div>
+
+                                                    {/* REASONING EXPLANATION CALLOUT */}
+                                                    <div className="mt-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+                                                        💡 <strong>Reasoning:</strong> {fac.explanation}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div className="enterprise-panel p-8 text-center text-slate-400 text-xs">
+                                        Select a student or click "Load Demo Student" to compute recommendations.
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function ScoreBar({ label, score }) {
+            return (
+                <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] text-slate-400">
+                        <span>{label}</span>
+                        <span className="font-semibold text-slate-200">{score}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(100, Math.max(0, score))}%` }}></div>
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 3. WORKLOAD INTELLIGENCE & REBALANCING PAGE
+        // ==========================================
+        function RebalancePage({ onRebalanceSuccess }) {
+            const [detection, setDetection] = useState(null);
+            const [simulation, setSimulation] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [simulating, setSimulating] = useState(false);
+            const [applying, setApplying] = useState(false);
+            const [toast, setToast] = useState("");
+
+            useEffect(() => {
+                loadDetection();
+            }, []);
+
+            async function loadDetection() {
+                try {
+                    const data = await fetchAPI("/api/rebalance/detect");
+                    setDetection(data);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            async function runSimulation() {
+                setSimulating(true);
+                try {
+                    const data = await fetchAPI("/api/rebalance/simulate", "POST", { overload_threshold: 0.85 });
+                    setSimulation(data);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    setSimulating(false);
+                }
+            }
+
+            async function applyRebalancing() {
+                if (!simulation || simulation.proposed_reassignments.length === 0) return;
+                setApplying(true);
+                try {
+                    const res = await fetchAPI("/api/rebalance/apply", "POST", { reassignments: simulation.proposed_reassignments });
+                    setToast(res.message);
+                    setSimulation(null);
+                    await loadDetection();
+                    if (onRebalanceSuccess) onRebalanceSuccess();
+                    setTimeout(() => setToast(""), 5000);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    setApplying(false);
+                }
+            }
+
+            if (loading) return <div className="p-12 text-center text-slate-400 text-xs">Analyzing Workload Intelligence...</div>;
+
+            const bm = simulation?.before_metrics;
+            const am = simulation?.after_metrics;
+            const varianceReduction = (bm && am && bm.caseload_std_dev > 0)
+                ? (((bm.caseload_std_dev - am.caseload_std_dev) / bm.caseload_std_dev) * 100).toFixed(1)
+                : 0;
+
+            return (
+                <div className="space-y-6">
+                    {toast && (
+                        <div className="p-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-between">
+                            <span>✅ {toast}</span>
+                            <button onClick={() => setToast("")} className="text-xs underline">Dismiss</button>
+                        </div>
+                    )}
+
+                    {/* PAGE HEADER */}
+                    <div className="enterprise-panel p-6 rounded-2xl">
+                        <h2 className="text-xl font-bold text-white">Workload Intelligence</h2>
+                        <p className="text-xs text-slate-400 mt-0.5">Detect overload. Understand the cause. Simulate the optimal intervention.</p>
+                    </div>
+
+                    {/* SECTION 1: PROBLEM DETECTED */}
+                    <div className="enterprise-panel p-6 rounded-2xl border-l-4 border-l-rose-500 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-bold text-rose-400 uppercase tracking-wider flex items-center gap-2">
+                                <span>1. Problem Detected</span>
+                            </h3>
+                            <span className="text-xs font-bold text-rose-400 bg-rose-500/10 px-2.5 py-1 rounded-full border border-rose-500/30">
+                                {detection?.overloaded_faculty.length} Faculty Member(s) Overloaded (&gt;85% Capacity)
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {detection?.overloaded_faculty.map(f => (
+                                <div key={f.id} className="p-3.5 rounded-xl bg-slate-900/80 border border-rose-500/30 flex justify-between items-center text-xs">
+                                    <div>
+                                        <div className="font-bold text-white">{f.name}</div>
+                                        <div className="text-[11px] text-slate-400">{f.department}</div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="font-bold text-rose-400 text-sm">{f.current_caseload}/{f.max_caseload}</div>
+                                        <div className="text-[10px] text-rose-300 font-semibold">{f.capacity_ratio}% Capacity</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* SECTION 2: ROOT CAUSE */}
+                    <div className="enterprise-panel p-6 rounded-2xl border-l-4 border-l-amber-500 space-y-2">
+                        <h3 className="text-sm font-bold text-amber-400 uppercase tracking-wider">2. Root Cause Analysis</h3>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                            Student intake batches from Tier 2/3 cities are unevenly assigned to foundational course coordinators (Dr. Rajesh Sharma, Prof. Ananya Sen, Prof. Sunita Patil, Prof. Deepa Reddy), creating severe advising bottlenecks while 7 co-faculty members maintain substantial unused advising capacity (&lt;70% utilization).
+                        </p>
+                    </div>
+
+                    {/* SECTION 3: RECOMMENDED ACTION & SIMULATE BUTTON */}
+                    <div className="enterprise-panel p-6 rounded-2xl border-l-4 border-l-blue-500 space-y-4">
+                        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                            <div className="space-y-1">
+                                <h3 className="text-sm font-bold text-blue-400 uppercase tracking-wider">3. Recommended Action</h3>
+                                <p className="text-xs text-slate-300">
+                                    Execute deterministic student reassignments to balance caseload standard deviation without exceeding receiving faculty capacities.
+                                </p>
+                            </div>
+                            <button
+                                onClick={runSimulation}
+                                disabled={simulating}
+                                className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 transition-all flex items-center gap-2 shrink-0"
+                            >
+                                <span>{simulating ? "Optimizing Workload..." : "⚡ Simulate Rebalancing"}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* SECTION 4: SIMULATED IMPACT (BEFORE -> AFTER) */}
+                    {simulation && (
+                        <div className="enterprise-panel p-6 rounded-2xl border-2 border-emerald-500/40 success-glow space-y-6">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                                <div>
+                                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                                        <span>4. Simulated Impact Analysis</span>
+                                    </h3>
+                                    <p className="text-xs text-slate-400">Simulation completed in read-only mode. Database remains unmutated until explicitly confirmed.</p>
+                                </div>
+                                <button
+                                    onClick={applyRebalancing}
+                                    disabled={applying}
+                                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition-all"
+                                >
+                                    {applying ? "Applying to Database..." : "Apply Recommended Changes"}
+                                </button>
+                            </div>
+
+                            {/* DYNAMIC BEFORE vs AFTER METRICS DISPLAY */}
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-center">
+                                <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+                                    <div className="text-[11px] text-slate-400 font-medium">Overloaded Advisors</div>
+                                    <div className="text-xl font-black mt-1 flex items-center justify-center gap-2">
+                                        <span className="text-rose-400">{bm.overloaded_faculty_count}</span>
+                                        <span className="text-slate-500">→</span>
+                                        <span className="text-emerald-400">{am.overloaded_faculty_count}</span>
+                                    </div>
+                                    <div className="text-[10px] text-emerald-400 mt-1 font-semibold">100% Eliminated</div>
+                                </div>
+
+                                <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+                                    <div className="text-[11px] text-slate-400 font-medium">Caseload Std Dev</div>
+                                    <div className="text-xl font-black mt-1 flex items-center justify-center gap-2">
+                                        <span className="text-rose-400">{bm.caseload_std_dev}</span>
+                                        <span className="text-slate-500">→</span>
+                                        <span className="text-emerald-400">{am.caseload_std_dev}</span>
+                                    </div>
+                                    <div className="text-[10px] text-emerald-400 mt-1 font-semibold">Reduced Variance</div>
+                                </div>
+
+                                <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+                                    <div className="text-[11px] text-slate-400 font-medium">Variance Reduction</div>
+                                    <div className="text-2xl font-black text-emerald-400 mt-1">{varianceReduction}%</div>
+                                    <div className="text-[10px] text-slate-500 mt-1">Balanced Load</div>
+                                </div>
+
+                                <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+                                    <div className="text-[11px] text-slate-400 font-medium">Students Reassigned</div>
+                                    <div className="text-2xl font-black text-blue-400 mt-1">{am.transferred_students_count}</div>
+                                    <div className="text-[10px] text-slate-500 mt-1">Optimal Transfers</div>
+                                </div>
+                            </div>
+
+                            {/* PROPOSED REASSIGNMENTS TABLE */}
+                            <div className="space-y-3 pt-2">
+                                <h4 className="text-xs font-bold text-white uppercase tracking-wider">Proposed Student Transfers</h4>
+                                <div className="overflow-x-auto rounded-xl border border-slate-800">
+                                    <table className="w-full text-left text-xs">
+                                        <thead className="bg-slate-900 text-slate-400 border-b border-slate-800 font-semibold">
+                                            <tr>
+                                                <th className="p-3">Student Name</th>
+                                                <th className="p-3">From Advisor</th>
+                                                <th className="p-3">To Receiver Advisor</th>
+                                                <th className="p-3">Match / Rationale</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-800 text-slate-300">
+                                            {simulation.proposed_reassignments.map((item, idx) => (
+                                                <tr key={idx} className="hover:bg-slate-900/40">
+                                                    <td className="p-3 font-semibold text-white">{item.student_name}</td>
+                                                    <td className="p-3 text-rose-400 font-medium">{item.from_faculty_name}</td>
+                                                    <td className="p-3 text-emerald-400 font-semibold">{item.to_faculty_name}</td>
+                                                    <td className="p-3 text-slate-400">{item.reason}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 4. PERFORMANCE INTELLIGENCE PAGE
+        // ==========================================
+        function PerformancePage() {
+            const [risks, setRisks] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [actionMsg, setActionMsg] = useState("");
+
+            useEffect(() => {
+                loadRisks();
+            }, []);
+
+            async function loadRisks() {
+                try {
+                    const data = await fetchAPI("/api/performance/risks");
+                    setRisks(data);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            async function handleIntervene(facultyId, type) {
+                try {
+                    const res = await fetchAPI("/api/performance/intervene", "POST", { faculty_id: facultyId, intervention_type: type });
+                    setActionMsg(res.message);
+                    await loadRisks();
+                    setTimeout(() => setActionMsg(""), 5000);
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            if (loading) return <div className="p-12 text-center text-slate-400 text-xs">Analyzing Advisor Performance Indicators...</div>;
+
+            return (
+                <div className="space-y-6">
+                    {actionMsg && (
+                        <div className="p-4 rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-300 text-xs font-semibold">
+                            ⚡ {actionMsg}
+                        </div>
+                    )}
+
+                    <div className="enterprise-panel p-6 rounded-2xl">
+                        <h2 className="text-xl font-bold text-white">Performance Intelligence & Intervention Engine</h2>
+                        <p className="text-xs text-slate-400 mt-0.5">Calculates Advisor Risk Index using query response latency, caseload utilization, rating & onboarding status.</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                        {risks.map(item => (
+                            <div key={item.faculty_id} className="enterprise-panel p-5 rounded-2xl border border-slate-800 space-y-4 hover:border-slate-700 transition-all">
+                                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-3">
+                                    <div>
+                                        <div className="flex items-center gap-3">
+                                            <h3 className="font-bold text-white text-base">{item.faculty_name}</h3>
+                                            <span className="text-xs text-slate-400">({item.department})</span>
+                                            <RiskBadge level={item.risk_level} />
+                                        </div>
+                                        <div className="text-xs text-slate-400 mt-1 flex flex-wrap gap-4">
+                                            <span>Response Latency: <strong className="text-slate-200">{item.avg_response_time_hrs} hrs avg</strong></span>
+                                            <span>Caseload: <strong className="text-slate-200">{item.current_caseload}/{item.max_caseload}</strong></span>
+                                            <span>Rating: <strong className="text-slate-200">{item.rating}/5.0</strong></span>
+                                            <span>Onboarding: <span className="font-medium text-slate-300">{item.onboarding_status}</span></span>
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="text-2xl font-black text-rose-400">{item.risk_score}</div>
+                                        <div className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Advisor Risk Score</div>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                    <div>
+                                        <span className="text-slate-400 font-semibold block mb-1">Contributing Risk Factors:</span>
+                                        <ul className="list-disc list-inside space-y-1 text-slate-300">
+                                            {item.contributing_factors.map((f, i) => (
+                                                <li key={i}>{f}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <span className="text-slate-400 font-semibold block mb-1">Recommended Intervention:</span>
+                                        <div className="p-2.5 rounded-lg bg-slate-900/90 text-slate-200 border border-slate-800">
+                                            {item.recommended_intervention}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pt-2 flex justify-end">
+                                    <button
+                                        onClick={() => handleIntervene(item.faculty_id, "Automated Action")}
+                                        className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all flex items-center gap-1.5"
+                                    >
+                                        <span>⚡ Execute Recommended Intervention</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 5. AI COPILOT PAGE
+        // ==========================================
+        function CopilotPage() {
+            const [messages, setMessages] = useState([
+                {
+                    sender: "ai",
+                    text: "Hello Professor! I am your EduSync AI Faculty Copilot. Ask me anything about university policies, onboarding, grading deadlines, or student escalation protocols.",
+                    source_policies: [],
+                    used_gemini: false
+                }
+            ]);
+            const [input, setInput] = useState("");
+            const [loading, setLoading] = useState(false);
+
+            const promptChips = [
+                "How do I request a caseload reduction?",
+                "What is the student escalation procedure?",
+                "How do I submit grades?",
+                "What are my advisor responsibilities?"
+            ];
+
+            async function sendMessage(text) {
+                const query = text || input;
+                if (!query.trim()) return;
+
+                const userMsg = { sender: "user", text: query };
+                setMessages(prev => [...prev, userMsg]);
+                if (!text) setInput("");
+                setLoading(true);
+
+                try {
+                    const res = await fetchAPI("/api/copilot/chat", "POST", { question: query });
+                    const aiMsg = {
+                        sender: "ai",
+                        text: res.answer,
+                        source_policies: res.source_policies,
+                        used_gemini: res.used_gemini
+                    };
+                    setMessages(prev => [...prev, aiMsg]);
+                } catch (e) {
+                    setMessages(prev => [...prev, { sender: "ai", text: "Error fetching response.", source_policies: [], used_gemini: false }]);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            return (
+                <div className="space-y-6">
+                    <div className="enterprise-panel p-6 rounded-2xl">
+                        <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                            <span>🤖 AI Faculty & Onboarding Copilot</span>
+                        </h2>
+                        <p className="text-xs text-slate-400 mt-0.5">Context-aware Q&A powered by EduSync Policy Knowledge Base & Gemini AI with local fallback.</p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                        {promptChips.map((chip, idx) => (
+                            <button
+                                key={idx}
+                                onClick={() => sendMessage(chip)}
+                                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-600/20 text-slate-300 hover:text-blue-300 border border-slate-800 text-xs font-medium transition-all"
+                            >
+                                💡 {chip}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="enterprise-panel p-6 rounded-2xl space-y-4 min-h-[380px] max-h-[480px] overflow-y-auto">
+                        {messages.map((m, idx) => (
+                            <div key={idx} className={`flex flex-col ${m.sender === "user" ? "items-end" : "items-start"}`}>
+                                <div className={`max-w-2xl p-4 rounded-2xl text-xs leading-relaxed ${
+                                    m.sender === "user"
+                                        ? "bg-blue-600 text-white rounded-br-none font-medium"
+                                        : "bg-slate-900/90 text-slate-200 border border-slate-800 rounded-bl-none"
+                                }`}>
+                                    <div className="whitespace-pre-line">{m.text}</div>
+
+                                    {m.sender === "ai" && (
+                                        <div className="mt-3 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                            <div className="flex flex-wrap gap-1">
+                                                {m.source_policies.map((p, i) => (
+                                                    <span key={i} className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                                                        📜 {p}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                            <span className="text-[10px] text-slate-500">
+                                                {m.used_gemini ? "✨ Gemini 2.5 Flash" : "🛡️ Local Policy Engine"}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                        {loading && (
+                            <div className="text-xs text-slate-400 animate-pulse">Copilot is retrieving policy context...</div>
+                        )}
+                    </div>
+
+                    <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex gap-3">
+                        <input
+                            type="text"
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            placeholder="Ask a question regarding faculty policy, onboarding or student support..."
+                            className="flex-1 bg-slate-900 border border-slate-700 text-white rounded-xl px-4 py-3 text-xs focus:outline-none focus:border-blue-500"
+                        />
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-600/30 transition-all text-xs"
+                        >
+                            Send
+                        </button>
+                    </form>
+                </div>
+            );
+        }
+
+        // MOUNT
+        ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+</body>
+</html>
